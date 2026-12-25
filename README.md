@@ -1,145 +1,103 @@
-# Two-Tier PKI Design & Implementation 
+# Two-Tier PKI on Windows Server
 
-> MSc Cyber Security coursework: design and deploy a two-tier Public Key Infrastructure (PKI) on Windows Server, terminating a TLS-protected web service for a fictional organisation called **SELDOM**.
----
+A two-tier certificate authority built with Active Directory Certificate Services (AD CS) on AWS EC2, used to secure an IIS website over HTTPS. MSc Cyber Security coursework, August 2025, for a fictional organisation called **SELDOM**.
 
-## What this project demonstrates
+**Result:** `https://www.seldom.test` loads with a padlock, and Windows reports "This certificate is OK" for the full chain.
 
-A working two-tier PKI built end-to-end in a virtualised Windows Server environment. The proof that everything works is a domain-joined browser loading `https://www.seldom.test` with a valid HTTPS padlock and the full certificate chain `seldom-ROOT-CA-CA → seldom-DOMAINCONTROLER-CA-1 → www.seldom.test`.
+![Browser showing https://www.seldom.test with a padlock and the three-level certification path](screenshots/04-web-server/04-final-https-proof.png)
 
-![Final HTTPS proof: www.seldom.test loaded with full certificate chain](screenshots/04-web-server/04-final-https-proof.png)
+## At a glance
 
-*The end-to-end deliverable: a green-padlocked TLS page whose certificate chain validates back to the offline Root CA built in the lab.*
+| | |
+|---|---|
+| **Built** | Root CA, Active Directory domain with DNS, Enterprise Issuing CA, IIS website with HTTPS |
+| **Platform** | Windows Server virtual machines on AWS EC2 |
+| **Tools** | Server Manager, AD CS, AD DS, DNS, IIS Manager, `certsrv.msc`, Certificate Import Wizard |
+| **Cryptography** | RSA 4096-bit CA keys, SHA-256, X.509 certificates |
+| **My part** | The implementation in this repository, from a group assignment ([details](#scope)) |
 
----
+**Read next:** [Build guide](docs/build-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [All screenshots](screenshots/)
 
 ## Architecture
 
-Two-tier Microsoft PKI hierarchy, with the catastrophic-impact key (the Root) kept off the network except during ceremony events, and the high-volume key (the Issuing CA) integrated with Active Directory for day-to-day issuance.
-
-```
-                       ┌──────────────────────────────┐
-                       │   Offline Root CA            │
-                       │   (Standalone, powered-off)  │
-                       │   RSA 4096 / SHA-256         │
-                       │   seldom-ROOT-CA-CA          │
-                       └──────────────┬───────────────┘
-                                      │  signs Subordinate cert
-                                      ▼
-                       ┌──────────────────────────────┐
-                       │   Subordinate / Issuing CA   │
-                       │   (Enterprise CA on the DC)  │
-                       │   DomainController.seldom.local
-                       │   seldom-DOMAINCONTROLER-CA-1│
-                       └──────────────┬───────────────┘
-                                      │  issues TLS server cert
-                                      ▼
-                       ┌──────────────────────────────┐
-                       │   IIS Web Server             │
-                       │   https://www.seldom.test    │
-                       │   Bound to port 443          │
-                       └──────────────────────────────┘
+```mermaid
+flowchart TD
+    R["<b>Root CA</b><br/>seldom-ROOT-CA-CA<br/>Standalone, offline by design"]
+    I["<b>Issuing CA</b><br/>seldom-DOMAINCONTROLER-CA-1<br/>Enterprise Subordinate, on the domain controller"]
+    W["<b>IIS web server</b><br/>www.seldom.test, port 443"]
+    C["<b>Browser</b><br/>Trusts the Root CA certificate"]
+    R -- "signs the CA certificate" --> I
+    I -- "issues the TLS certificate" --> W
+    W -- "presents its certificate over HTTPS" --> C
 ```
 
-All three roles ran as virtual machines on **AWS EC2** Windows Server, with the Root CA isolated and powered off after the bootstrap key ceremony.
+`DOMAINCONTROLER` is spelled that way in the lab: the server was named with one "L", and the CA took its name from the server.
 
----
+### Why two tiers?
 
-## What was built — at a glance
+- **The root key is the one that cannot be lost.** Every certificate depends on it, so the design uses it only to sign the Issuing CA and keeps it offline the rest of the time.
+- **The Issuing CA does the daily work.** It is joined to Active Directory, so domain machines can request certificates from it directly.
+- **Damage can be contained.** If the Issuing CA is compromised, the root can revoke it and sign a replacement. Clients keep the same trusted root.
 
-| Stage | What was done | Evidence |
-|-------|---------------|----------|
-| 1. Root CA | Installed AD CS in standalone mode, configured RSA 4096 / SHA-256, published a Certificate Revocation List (CRL), exported the self-signed root certificate | [`screenshots/01-root-ca/`](screenshots/01-root-ca/) |
-| 2. Domain Controller | Promoted a fresh Windows Server to a new `seldom.local` forest with integrated DNS | [`screenshots/02-domain-controller/`](screenshots/02-domain-controller/) |
-| 3. Issuing CA | Installed AD CS in Enterprise Subordinate mode, generated a CSR, had the Root CA sign it, installed the chain, started the CA | [`screenshots/03-issuing-ca/`](screenshots/03-issuing-ca/) |
-| 4. Web server | Used IIS Manager → Server Certificates → Create Domain Certificate to enrol an SSL/TLS cert, bound it to HTTPS on port 443, served the proof page | [`screenshots/04-web-server/`](screenshots/04-web-server/) |
+## What was built
 
----
+The lab was built twice on the same day: a trial run in a `netsec.local` domain, then the final build in `seldom.local`. Some screenshots come from the trial, so each one is labelled.
 
-## Screenshots — key moments
+| Stage | What was done | Screenshots |
+|---|---|---|
+| 1. Root CA | Installed AD CS as a Root CA with RSA 4096 and SHA-256, then published a certificate revocation list (CRL) | [CA type](screenshots/01-root-ca/01-select-root-ca-type.png), [cryptography](screenshots/01-root-ca/02-cryptography-rsa4096-sha256.png), [CRL](screenshots/01-root-ca/03-publish-crl.png) (trial) |
+| 2. Domain controller | Installed AD DS and created the `seldom.local` forest with DNS | [Role](screenshots/02-domain-controller/01-add-ad-ds-role.png), [new forest](screenshots/02-domain-controller/02-new-forest-seldom-local.png) (final) |
+| 3. Issuing CA | Installed an Enterprise Subordinate CA and had the Root CA sign its certificate | [Configuration](screenshots/03-issuing-ca/02-subordinate-ca-confirmation.png) (final); [role services](screenshots/03-issuing-ca/01-adcs-role-services.png), [root import](screenshots/03-issuing-ca/04-import-root-certificate.png), [CA running](screenshots/03-issuing-ca/03-issuing-ca-running.png) (trial) |
+| 4. Website | Requested a TLS certificate through IIS and bound it to port 443 | [Request](screenshots/04-web-server/01-create-domain-certificate.png), [choose CA](screenshots/04-web-server/05-select-issuing-ca.png), [binding](screenshots/04-web-server/02-iis-https-binding.png) (trial); [working site](screenshots/04-web-server/04-final-https-proof.png) (final) |
 
-### Cryptographic choices on the Root CA
+### The Issuing CA in the final build
 
-![Root CA cryptography settings: RSA 4096-bit, SHA-256](screenshots/01-root-ca/02-cryptography-rsa4096-sha256.png)
+![AD CS confirmation page: Enterprise Subordinate CA, RSA 4096, SHA256, on DomainControler.seldom.local](screenshots/03-issuing-ca/02-subordinate-ca-confirmation.png)
 
-*RSA 4096-bit key with SHA-256 hash chosen for the Root CA — comfortably exceeds the CA/Browser Forum Baseline Requirements minimum and gives the root a long usable lifetime.*
+## A problem worth showing
 
-### Subordinate CA wired into the Root's chain of trust
+During the trial, Microsoft Edge marked the site **Not secure** even though the Issuing CA had issued its certificate.
 
-![AD CS Configuration confirmation page for the Subordinate Enterprise CA](screenshots/03-issuing-ca/02-subordinate-ca-confirmation.png)
+![Edge showing Not secure for https://localhost, with a certificate issued to www.net-sec.local](screenshots/04-web-server/03-browser-certificate-viewer.png)
 
-*The Subordinate CA's Distinguished Name, parent CA reference, and crypto parameters at the moment of installation — the chain begins here.*
+The address bar says `localhost`, but the certificate was issued to `www.net-sec.local`. A browser checks that a certificate matches the name the user typed as well as checking who issued it. In the final build, the address and the certificate name are both `www.seldom.test`.
 
-### TLS certificate bound to IIS
+[Troubleshooting](docs/troubleshooting.md) covers this and other certificate errors.
 
-![IIS Add Site Binding dialog with the issued certificate selected](screenshots/04-web-server/02-iis-https-binding.png)
+## Limitations
 
-*The issued certificate selected for the HTTPS:443 binding on the IIS Default Web Site, completing the TLS termination configuration for SELDOM's web service.*
+This was a short-lived lab. A production PKI would need these changes:
 
-> For the full image gallery, browse [`/screenshots`](screenshots/).
-
----
-
-## Tech stack and tools used
-
-| Category | What was used |
-|----------|---------------|
-| Hosting | AWS EC2 (Windows Server VMs) |
-| Operating system | Microsoft Windows Server (Server Manager UI consistent with the 2016 / 2019 timeframe) |
-| Directory / DNS | Active Directory Domain Services (`seldom.local` forest, Windows Server 2016 functional level), integrated DNS |
-| PKI | Active Directory Certificate Services (AD CS) — Certification Authority + Certification Authority Web Enrollment |
-| Web | Internet Information Services (IIS) — Default Web Site with HTTPS binding |
-| Tooling | Server Manager, AD CS Configuration Wizard, `certsrv.msc`, Certificates MMC snap-in, IIS Manager, Certificate Import / Export Wizards |
-| Cryptography | RSA 4096-bit, SHA-256, X.509, PKCS#10 (`.req`), PKCS#7 (`.p7b`) |
-
-> Everything listed above is something that was actually used in this lab. No frameworks, languages, or tools have been added "for show".
-
----
+| In this lab | In production |
+|---|---|
+| The Issuing CA shares a server with the domain controller | A dedicated CA server, protected as strictly as a domain controller |
+| CA keys are held in Windows software storage | A hardware security module (HSM) |
+| The final Issuing CA was configured against an online parent, `root-CA.seldom.local` | A root that never joins the network, with requests carried on removable media |
+| The working site was tested in Internet Explorer 11 | A certificate with a Subject Alternative Name (SAN), tested in current browsers |
+| Revocation was not tested end to end | CRLs published over HTTP, with a test that a revoked certificate is rejected |
+| Everything was set up by hand | Scripted builds, monitoring, and tested CA backups |
 
 ## Repository structure
 
 ```
 two-tier-pki-windows-server/
-├── README.md                           ← you are here
-├── LICENSE                             ← see "License" section below
-├── .gitignore
+├── README.md
+├── LICENSE
+├── .gitignore                  blocks private keys from being committed
+├── docs/
+│   ├── build-guide.md          build steps, with PowerShell equivalents
+│   └── troubleshooting.md      certificate errors and how to check them
 └── screenshots/
-    ├── 01-root-ca/                     ← offline Root CA installation evidence
-    ├── 02-domain-controller/           ← AD DS forest promotion evidence
-    ├── 03-issuing-ca/                  ← Subordinate / Issuing CA evidence
-    └── 04-web-server/                  ← IIS TLS binding and end-to-end browser proof
+    ├── 01-root-ca/
+    ├── 02-domain-controller/
+    ├── 03-issuing-ca/
+    └── 04-web-server/
 ```
 
----
+## Scope
 
-## How to read this repository
+This was a group assignment for the Network Security module at Northumbria University. This repository covers only the implementation, which I delivered. Other group members wrote the threat modelling and the ethical and legal analysis, so those sections are not included.
 
-Start with the screenshots in the order numbered above; they tell the build story end-to-end in roughly 12 frames, from the empty Server Manager to the final green-padlocked HTTPS page.
+## Author
 
----
-
-## How to reproduce the lab
-
-The lab is reproducible on any virtualisation platform that supports Windows Server (AWS EC2 was used; Hyper-V, VMware Workstation/ESXi, or VirtualBox would work equivalently). At a high level:
-
-1. Provision three Windows Server VMs: `root-CA` (workgroup), `DomainController` (will host the Subordinate CA), and `webserver` (IIS).
-2. Promote `DomainController` to a new forest (`seldom.local`); install DNS.
-3. On `root-CA`: install AD CS as **Standalone Root CA**, RSA 4096, SHA-256; publish a CRL; export the root certificate.
-4. On `DomainController`: install AD CS as **Enterprise Subordinate CA**; submit the CSR to the Root CA; install the signed chain.
-5. Import the Root CA certificate into the **Trusted Root Certification Authorities** store of every relying-party machine (handled by Group Policy in production).
-6. On the web server: use IIS Manager → **Server Certificates → Create Domain Certificate** to enrol a TLS cert from the Issuing CA, then add an **HTTPS** binding on port 443 for `www.seldom.test`.
-
-Step-by-step screenshots for every wizard pane are in `/screenshots`.
-
----
-
-## Scope of contribution
-
-This was a **group coursework submission** under Northumbria University's Network Security module. This repository is deliberately scoped to the **implementation** portion of that submission, the practical PKI build, the certificate issuance, and the IIS TLS termination, which the author personally delivered. Other sections of the assessed group report (threat modelling, ethical and legal analysis) were authored by other group members and are intentionally not included here.
-
----
-
-## Acknowledgements
-
-- Northumbria University, MSc Cyber Security programme.
-- The wider Microsoft / Active Directory Certificate Services documentation and community knowledge base that informed the implementation choices.
+**Soriful Islam Shoaib** · [Portfolio](https://shobusi.github.io) · [LinkedIn](https://www.linkedin.com/in/soriful-islam-shoaib/) · [GitHub](https://github.com/SHOBUsi)

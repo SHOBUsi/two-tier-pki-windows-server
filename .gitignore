@@ -1,0 +1,14 @@
+# Private keys and key bundles must never be committed
+*.pfx
+*.p12
+*.key
+*.pvk
+
+# Certificate requests and CA backups
+*.req
+*.csr
+*.edb
+
+# OS files
+.DS_Store
+Thumbs.db
