@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1124 280" width="1124" height="280" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">Two-tier PKI architecture</title>
+<desc id="d">The Root CA signs the Issuing CA certificate, the Issuing CA issues the TLS certificate to the IIS web server, and the web server serves HTTPS to a domain-joined browser.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker></defs>
+<rect width="1124" height="280" rx="12" fill="#ffffff"/>
+<rect x="24" y="24" width="874" height="232" rx="10" fill="#fbfdff" stroke="#0969da" stroke-width="1.5" />
+<text x="40" y="49" font-size="14" font-weight="600" fill="#0969da">AWS EC2 virtual machines</text>
+<rect x="44" y="72" width="214" height="150" rx="8" fill="#fff8c5" stroke="#9a6700" stroke-width="2"/>
+<text x="151.0" y="112.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">Root CA</text>
+<text x="151.0" y="134.0" text-anchor="middle" font-size="14" fill="#424a53">Standalone</text>
+<text x="151.0" y="154.0" text-anchor="middle" font-size="14" fill="#424a53">Powered off after setup</text>
+<text x="151.0" y="174.0" text-anchor="middle" font-size="14" fill="#424a53">RSA 4096 / SHA-256</text>
+<text x="151.0" y="194.0" text-anchor="middle" font-size="14" fill="#424a53">seldom-ROOT-CA-CA</text>
+<rect x="362" y="72" width="262" height="150" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="493.0" y="122.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">Issuing CA</text>
+<text x="493.0" y="144.0" text-anchor="middle" font-size="14" fill="#424a53">Enterprise CA on the</text>
+<text x="493.0" y="164.0" text-anchor="middle" font-size="14" fill="#424a53">domain controller</text>
+<text x="493.0" y="184.0" text-anchor="middle" font-size="14" fill="#424a53">seldom-DOMAINCONTROLER-CA-1</text>
+<rect x="720" y="72" width="160" height="150" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="800.0" y="132.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">IIS web server</text>
+<text x="800.0" y="154.0" text-anchor="middle" font-size="14" fill="#424a53">www.seldom.test</text>
+<text x="800.0" y="174.0" text-anchor="middle" font-size="14" fill="#424a53">Port 443</text>
+<rect x="970" y="102" width="130" height="90" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="1035.0" y="142.0" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">Browser</text>
+<text x="1035.0" y="164.0" text-anchor="middle" font-size="14" fill="#424a53">Domain-joined</text>
+<line x1="258" y1="147" x2="359" y2="147" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
+<text x="310.0" y="101" text-anchor="middle" font-size="13" fill="#424a53">signs</text>
+<text x="310.0" y="118" text-anchor="middle" font-size="13" fill="#424a53">subordinate</text>
+<text x="310.0" y="135" text-anchor="middle" font-size="13" fill="#424a53">certificate</text>
+<line x1="624" y1="147" x2="717" y2="147" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
+<text x="672.0" y="118" text-anchor="middle" font-size="13" fill="#424a53">issues TLS</text>
+<text x="672.0" y="135" text-anchor="middle" font-size="13" fill="#424a53">certificate</text>
+<line x1="880" y1="147" x2="967" y2="147" stroke="#57606a" stroke-width="2" marker-end="url(#a)"/>
+<text x="925.0" y="135" text-anchor="middle" font-size="13" fill="#424a53">HTTPS</text>
+</svg>

@@ -16,17 +16,7 @@ A hands-on lab by Soriful Islam Shoaib: designing and building a two-tier Public
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph AWS["AWS EC2 virtual machines"]
-        ROOT["Root CA<br/>Standalone, powered off after setup<br/>RSA 4096 / SHA-256<br/>seldom-ROOT-CA-CA"]
-        ISS["Issuing CA<br/>Enterprise CA on the domain controller<br/>seldom-DOMAINCONTROLER-CA-1"]
-        WEB["IIS web server<br/>www.seldom.test<br/>Port 443"]
-    end
-    ROOT -->|"signs subordinate certificate"| ISS
-    ISS -->|"issues TLS certificate"| WEB
-    WEB -->|"HTTPS"| B["Domain-joined browser"]
-```
+![Architecture diagram: The Root CA signs the Issuing CA certificate, the Issuing CA issues a TLS certificate to the IIS web server, and a domain-joined browser connects over HTTPS](docs/images/architecture.svg)
 
 The Root CA key would do the most damage if it were stolen, so it is kept off the network. The Issuing CA works with Active Directory and handles day-to-day certificates.
 
