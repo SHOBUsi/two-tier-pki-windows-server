@@ -98,6 +98,10 @@ two-tier-pki-windows-server/
 
 This was a group assignment for the Network Security module at Northumbria University. This repository covers only the implementation, which I delivered. Other group members wrote the threat modelling and the ethical and legal analysis, so those sections are not included.
 
+## Licence
+
+[MIT](LICENSE)
+
 ## Author
 
 **Soriful Islam Shoaib** · [Portfolio](https://shobusi.github.io) · [LinkedIn](https://www.linkedin.com/in/soriful-islam-shoaib/) · [GitHub](https://github.com/SHOBUsi)
